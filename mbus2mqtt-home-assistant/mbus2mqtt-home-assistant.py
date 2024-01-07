@@ -14,8 +14,10 @@ def generate_unique_id(name, record_id):
     return hash_object.hexdigest()[:8]
 
 # Function to execute system command and return output
-def execute_command():
-    process = subprocess.Popen(["cat", "example-input.xml"], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+def execute_command(mbus_request_cmd):
+    # Split the command string into a list
+    command = mbus_request_cmd.split()
+    process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     stdout, stderr = process.communicate()
     if process.returncode != 0:
         print(f"Error executing command: {stderr.decode().strip()}")
@@ -29,8 +31,9 @@ def sanitize_mqtt_topic(topic):
 # Retrieve and validate environment variables
 mqtt_host = os.getenv('MQTT_HOST')
 device_name = os.getenv('DEVICE_NAME')
-if not mqtt_host or not device_name:
-    print("MQTT_HOST and DEVICE_NAME environment variables are required.")
+mbus_request_cmd = os.getenv('MBUS_REQUEST_CMD')
+if not mqtt_host or not device_name or not mbus_request_cmd:
+    print("MQTT_HOST, DEVICE_NAME and MBUS_REQUEST_CMD environment variables are required.")
     sys.exit(1)
 
 # Parse MQTT Host and Port
@@ -48,7 +51,7 @@ client.loop_start()
 
 # Main function to process XML and publish MQTT messages
 def process_xml(publish_discovery):
-    xml_data = execute_command()
+    xml_data = execute_command(mbus_request_cmd)
     root = ET.fromstring(xml_data)
 
     # Extract manufacturer and product name
